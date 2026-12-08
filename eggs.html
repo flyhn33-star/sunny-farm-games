@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달걀 받기</title>
+<meta name="claude:search" content="농장 테마 아케이드 게임. 횃대 위 닭들이 떨어뜨리는 달걀을 바구니로 받고, 황금알은 큰 점수, 똥은 피해야 합니다. 마우스·터치·방향키로 조작하는 캐치 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신나고 바쁜 닭장 아케이드
+   IDEA: 닭장 횃대 아래 나무 액자 안의 놀이판
+   PICTURE: 캔버스 놀이판 — 하늘, 울타리 횃대의 닭들, 풀밭과 바구니
+   COLOUR and TYPE: 농장 게임과 같은 하늘·풀·나무 갈색, 노른자 노랑 강조 / Jua + Gowun Dodum
+   LAYOUT: 상단 간판(점수·목숨), 그 아래 큰 놀이판, 판 위에 시작/종료 안내 */
+:root{color-scheme:light dark;
+ --sky:light-dark(#bfe6ff,#0f1a33);--grass:light-dark(#8ccf5a,#1d3b24);--grass2:light-dark(#79bd48,#183220);
+ --wood:light-dark(#8a5a32,#5b3a22);--wood2:light-dark(#6e4424,#3e2716);--cream:light-dark(#fff8e7,#2b2a22);
+ --ink:light-dark(#3b2a1a,#f3ead7);--mute:light-dark(#7a6650,#b8a98e);--red:light-dark(#e2483d,#ff6b5e);--gold:#f6b40e;--ok:light-dark(#3f9b2f,#6fd35a);
+ --card:light-dark(#fffdf6,#26261f);--line:light-dark(#e6d6b5,#4a4535)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji";overflow-x:clip;
+ background:linear-gradient(var(--sky) 0 140px,var(--grass) 140px) fixed;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,.j{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+.wrap{max-width:760px;margin:0 auto;padding:12px max(2vw,12px) 32px}
+header{background:var(--wood);color:#fff4dc;border-radius:16px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;
+ box-shadow:0 5px 0 var(--wood2),0 10px 20px #0003;background-image:repeating-linear-gradient(0deg,#0000 0 18px,#0001 18px 20px)}
+header h1{margin:0;font-size:clamp(22px,5vw,30px);line-height:1.05;flex:1 1 140px;text-shadow:0 2px 0 var(--wood2)}
+.home,.ib{font-size:20px;width:44px;height:44px;border-radius:50%;background:#0003;display:grid;place-items:center;text-decoration:none}
+.stat{display:flex;align-items:center;gap:6px;background:#0003;border-radius:999px;padding:4px 12px;font-family:Jua;font-size:19px;white-space:nowrap}
+.board{margin-top:14px;border:6px solid var(--wood);border-radius:18px;box-shadow:0 6px 0 var(--wood2);overflow:hidden;position:relative;background:var(--sky);
+ height:min(72vh,600px);touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0006;padding:16px}
+.ov[hidden]{display:none}
+.box{background:var(--card);border:5px solid var(--wood);border-radius:18px;padding:18px 20px;text-align:center;max-width:360px;box-shadow:0 6px 0 var(--wood2)}
+.box h2{margin:0 0 6px;font-size:30px;line-height:1.1}.box p{margin:6px 0}
+.big{font-family:Jua;font-size:46px;line-height:1.1;color:var(--red)}
+.btn{min-height:48px;padding:6px 22px;border-radius:12px;background:var(--ok);color:#fff;font-family:Jua;font-size:20px;box-shadow:0 3px 0 #0003;margin-top:10px}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.leg{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.foot{text-align:center;margin-top:12px;color:light-dark(#2f5a1a,#9fbf8a);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <a class="home" href="index.html" aria-label="메뉴로">🏠</a>
+  <h1>🥚 달걀 받기</h1>
+  <div class="stat" title="점수">⭐ <span id="sc">0</span></div>
+  <div class="stat" id="hp" title="목숨">❤️❤️❤️</div>
+  <button class="ib" id="pz" aria-label="일시정지">⏸️</button>
+ </header>
+ <div class="board" id="bd">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="ov"><div class="box" id="box"></div></div>
+ </div>
+ <p class="foot">마우스·손가락으로 끌거나 ← → 키로 바구니를 움직여요 · P 또는 Esc로 일시정지</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),bd=$('bd');
+const EMO='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const KEY='sunny-eggs-best';let best=0;try{best=+localStorage.getItem(KEY)||0}catch(e){}
+let W=0,H=0,dpr=1;
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=bd.clientWidth;H=bd.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+const ro=new ResizeObserver(size);ro.observe(bd);size();
+
+let ac;
+function snd(f=600,d=.08,type='sine'){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+ o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+let st='menu',score,lives,combo,t,items,parts,spawnT,bx,tx,keys={},hens;
+function reset(){score=0;lives=3;combo=0;t=0;items=[];parts=[];spawnT=.8;bx=tx=W/2;
+ const n=Math.max(3,Math.min(6,Math.floor(W/120)));
+ hens=Array.from({length:n},(_,i)=>({x:(i+.5)*W/n,v:(Math.random()<.5?-1:1)*(30+Math.random()*30),bob:Math.random()*6,lay:0}));hud()}
+function hud(){$('sc').textContent=score;$('hp').textContent='❤️'.repeat(Math.max(0,lives))+'🤍'.repeat(Math.max(0,3-lives))}
+const mult=()=>1+Math.floor(combo/10);
+
+function show(html){$('box').innerHTML=html;$('ov').hidden=false}
+function menu(){show(`<h2>🥚 달걀 받기</h2><p>닭들이 떨어뜨리는 달걀을 바구니로 받아요!</p>
+ <div class="leg"><span>🥚 +1</span><span>🌟 황금알 +5</span><span>💩 피하기!</span></div>
+ <p style="font-size:15px;color:var(--mute)">달걀을 놓치거나 똥을 받으면 ❤️ 하나가 줄어요.<br>연속으로 받으면 점수가 ×2, ×3…</p>
+ <p class="j">최고 기록 ⭐${best}</p><button class="btn" data-go>시작하기</button>`)}
+function start(){reset();st='play';$('ov').hidden=true;last=performance.now();snd(660);setTimeout(()=>snd(880),90)}
+function pause(){if(st!=='play')return;st='pause';show(`<h2>⏸️ 잠깐 쉬어요</h2><p>점수 ⭐${score}</p><button class="btn" data-resume>계속하기</button>`)}
+function resume(){st='play';$('ov').hidden=true;last=performance.now()}
+function over(){st='over';const nb=score>best;if(nb){best=score;try{localStorage.setItem(KEY,best)}catch(e){}}
+ [523,440,349,262].forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle'),i*130));
+ show(`<h2>${nb?'🎉 새 기록!':'게임 끝!'}</h2><div class="big">⭐ ${score}</div><p>최고 기록 ⭐${best}</p>
+ <button class="btn" data-go>다시 하기</button><p><a href="index.html" style="color:var(--mute)">메뉴로 돌아가기</a></p>`)}
+
+$('ov').addEventListener('click',e=>{if(e.target.closest('[data-go]'))start();else if(e.target.closest('[data-resume]'))resume()});
+$('pz').onclick=()=>st==='play'?pause():st==='pause'&&resume();
+addEventListener('keydown',e=>{keys[e.key]=1;if(e.key==='p'||e.key==='P'||e.key==='Escape')st==='play'?pause():st==='pause'&&resume();
+ if((e.key===' '||e.key==='Enter')&&(st==='menu'||st==='over')){e.preventDefault();start()}
+ if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=0);
+const point=e=>{const r=cv.getBoundingClientRect();tx=e.clientX-r.left};
+cv.addEventListener('pointerdown',e=>{point(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)point(e)});
+document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+
+function emoji(ch,x,y,s,a=1){ctx.globalAlpha=a;ctx.font=`${s}px ${EMO}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,x,y);ctx.globalAlpha=1}
+function text(s,x,y,size,col){ctx.font=`${size}px Jua,sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+
+function step(dt){t+=dt;const lvl=1+t/20;
+ const sp=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);
+ if(sp){tx=bx+sp*W}const v=sp?560:1600;bx+=Math.max(-v*dt,Math.min(v*dt,tx-bx));
+ if(sp)tx=bx;bx=Math.max(34,Math.min(W-34,bx));
+ for(const h of hens){h.x+=h.v*dt*Math.min(2.2,lvl*.8);if(h.x<30||h.x>W-30){h.v*=-1;h.x=Math.max(30,Math.min(W-30,h.x))}h.lay=Math.max(0,h.lay-dt)}
+ spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.32,1.15-t*.012)*(.7+Math.random()*.6);
+  const h=hens[Math.floor(Math.random()*hens.length)];h.lay=.25;const r=Math.random();
+  const kind=r<.07?'gold':r<.07+Math.min(.28,.08+t*.003)?'poop':'egg';
+  items.push({x:h.x,y:74,vy:60,g:H*(.45+Math.min(.9,t*.012))+Math.random()*60,kind,rot:0});snd(300,.04,'triangle')}
+ const by=H-62;
+ for(const it of items){it.vy+=it.g*dt;it.y+=it.vy*dt;it.rot+=dt*3;
+  if(!it.done&&it.y>by-18&&it.y<by+16&&Math.abs(it.x-bx)<44){it.done=1;
+   if(it.kind==='poop'){lives--;combo=0;parts.push({x:it.x,y:by-30,s:'으악!',c:'#8b5a2b',l:1});snd(160,.25,'sawtooth')}
+   else{combo++;const p=(it.kind==='gold'?5:1)*mult();score+=p;parts.push({x:it.x,y:by-30,s:'+'+p+(mult()>1?' ×'+mult():''),c:it.kind==='gold'?'#e09b00':'#2e7d32',l:1});
+    snd(it.kind==='gold'?1200:700+Math.min(combo,20)*20,.08);if(combo%10===0){snd(990);setTimeout(()=>snd(1320,.12),80)}}
+   hud()}
+  if(!it.done&&it.y>H-22){it.done=1;
+   if(it.kind!=='poop'){if(it.kind==='egg'){lives--;combo=0;snd(200,.2,'square')}parts.push({x:it.x,y:H-26,e:'🍳',l:1.2});hud()}}}
+ items=items.filter(i=>!i.done);
+ for(const p of parts){p.l-=dt;p.y-=p.s?40*dt:0}parts=parts.filter(p=>p.l>0);
+ if(lives<=0)over()}
+
+function draw(){const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,dark?'#0f1a33':'#9fd8ff');g.addColorStop(1,dark?'#2a3d5c':'#e4f6ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(dark)for(let i=0;i<30;i++){ctx.fillStyle='#fff8';ctx.fillRect((i*137)%W,(i*71)%(H*.6),2,2)}
+ else{emoji('☁️',(t*12)%(W+200)-100,H*.32,54,.9);emoji('☁️',(t*7+W*.6)%(W+200)-100,H*.5,40,.8)}
+ // 바닥
+ ctx.fillStyle=dark?'#1d3b24':'#8ccf5a';ctx.fillRect(0,H-40,W,40);ctx.fillStyle=dark?'#183220':'#79bd48';for(let x=0;x<W;x+=18)ctx.fillRect(x,H-40,9,6);
+ // 횃대
+ ctx.fillStyle=dark?'#5b3a22':'#8a5a32';ctx.fillRect(0,58,W,12);ctx.fillStyle=dark?'#3e2716':'#6e4424';ctx.fillRect(0,70,W,4);
+ for(let x=20;x<W;x+=90){ctx.fillStyle=dark?'#5b3a22':'#8a5a32';ctx.fillRect(x,0,10,64)}
+ for(const h of hens)emoji('🐔',h.x,34-(h.lay?6:0)+Math.sin(t*6+h.bob)*2,46);
+ for(const it of items){ctx.save();ctx.translate(it.x,it.y);ctx.rotate(Math.sin(it.rot)*.25);
+  if(it.kind==='gold'){ctx.shadowColor='#ffd400';ctx.shadowBlur=18}emoji(it.kind==='egg'?'🥚':it.kind==='gold'?'🌟':'💩',0,0,34);ctx.restore()}
+ emoji('🧺',bx,H-60,64);
+ for(const p of parts)p.e?emoji(p.e,p.x,p.y,30,Math.min(1,p.l)):text(p.s,p.x,p.y,24,p.c);
+ if(st!=='menu'&&combo>=5)text(`콤보 ${combo}  ×${mult()}`,W/2,H*.18+40,26,'#e2483d')}
+
+let last=performance.now();
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play')step(dt);draw();requestAnimationFrame(loop)}
+reset();menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

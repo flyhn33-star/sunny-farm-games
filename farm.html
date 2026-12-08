@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>햇살 동물농장</title>
+<meta name="claude:search" content="동물농장 경영 게임. 밭에 밀·당근·옥수수 같은 작물을 심고 물을 주어 수확하고, 닭·소·양·돼지 등 동물에게 먹이를 줘서 달걀·우유·양털을 얻습니다. 가공소에서 빵·치즈·케이크를 만들고 동물 손님들의 주문을 배달해 골드와 경험치를 모아 농장을 키우는 팜 시뮬레이션입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 장난스러운 시골 농장 게임
+   IDEA: 나무 간판과 울타리로 둘러싼 농장 게시판 — 밭, 축사, 가공소가 한 판 위에
+   PICTURE: 밭 격자와 동물 우리 자체가 그림, 흙 고랑과 자라나는 새싹
+   COLOUR and TYPE: 하늘색·풀색 바탕, 나무 갈색 간판, 토마토 빨강 강조 / Jua + Gowun Dodum
+   LAYOUT: 상단 간판(골드·레벨), 탭, 큰 게임판; 좁은 화면에서는 3열 격자 */
+:root{color-scheme:light dark;
+ --sky:light-dark(#bfe6ff,#0f1a33);--grass:light-dark(#8ccf5a,#1d3b24);--grass2:light-dark(#79bd48,#183220);
+ --wood:light-dark(#8a5a32,#5b3a22);--wood2:light-dark(#6e4424,#3e2716);--cream:light-dark(#fff8e7,#2b2a22);
+ --ink:light-dark(#3b2a1a,#f3ead7);--mute:light-dark(#7a6650,#b8a98e);--soil:light-dark(#9a6337,#4a2f1c);
+ --soilw:light-dark(#6f4223,#2f1d11);--red:light-dark(#e2483d,#ff6b5e);--gold:#f6b40e;--ok:light-dark(#3f9b2f,#6fd35a);
+ --card:light-dark(#fffdf6,#26261f);--line:light-dark(#e6d6b5,#4a4535)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji";overflow-x:clip;
+ background:linear-gradient(var(--sky) 0 140px,var(--grass) 140px) fixed;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,.j{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+.wrap{max-width:1000px;margin:0 auto;padding:12px max(2vw,12px) 40px}
+header{background:var(--wood);color:#fff4dc;border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+ box-shadow:0 5px 0 var(--wood2),0 10px 20px #0003;background-image:repeating-linear-gradient(0deg,#0000 0 18px,#0001 18px 20px)}
+header h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.05;flex:1 1 200px;text-shadow:0 2px 0 var(--wood2)}
+.stat{display:flex;align-items:center;gap:6px;background:#0003;border-radius:999px;padding:4px 12px;font-family:Jua;font-size:19px;white-space:nowrap}
+.lvl{display:flex;flex-direction:column;gap:3px;min-width:140px}
+.xpb{height:8px;background:#0004;border-radius:9px;overflow:hidden}.xpb i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.home{font-size:20px;width:44px;height:44px;border-radius:50%;background:#0003;display:grid;place-items:center;text-decoration:none}
+.mute{font-size:20px;width:44px;height:44px;border-radius:50%;background:#0003}
+nav{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto;padding-bottom:4px;position:sticky;top:0;z-index:5}
+nav button{flex:1 0 auto;min-height:48px;padding:6px 14px;border-radius:12px 12px 4px 4px;background:var(--cream);font-family:Jua;font-size:18px;
+ box-shadow:0 4px 0 var(--line);position:relative;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #a52a21}
+.bd{position:absolute;top:-6px;right:-4px;background:var(--gold);color:#3b2a1a;border-radius:99px;font-size:13px;min-width:22px;padding:0 6px;line-height:22px}
+.panel{background:var(--card);border:6px solid var(--wood);border-radius:18px;padding:16px;box-shadow:0 6px 0 var(--wood2)}
+.panel h2{margin:0 0 4px;font-size:26px}.hint{color:var(--mute);margin:0 0 12px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:6px 14px;border-radius:12px;background:var(--ok);color:#fff;font-family:Jua;font-size:17px;box-shadow:0 3px 0 #0003}
+.btn.alt{background:var(--wood)}.btn.ghost{background:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.seeds{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px}
+.seed{flex:none;width:92px;border-radius:14px;background:var(--cream);border:3px solid var(--line);padding:6px 4px;text-align:center;line-height:1.25}
+.seed .e{font-size:30px;display:block}.seed small{display:block;color:var(--mute);font-size:13px}
+.seed[aria-pressed=true]{border-color:var(--red);background:light-dark(#ffe9e2,#3e2420)}
+.seed.lock{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.plot{aspect-ratio:1;border-radius:14px;position:relative;display:grid;place-items:center;font-size:clamp(34px,8vw,54px);
+ background:repeating-linear-gradient(0deg,var(--soil) 0 14px,var(--soilw) 14px 17px);box-shadow:inset 0 -6px 0 #0003,0 3px 0 var(--grass2)}
+.plot.wet{filter:saturate(1.3) brightness(.82)}
+.plot.lockd{background:var(--grass2);font-size:15px;color:#fff;font-family:Jua;border:3px dashed #fff8}
+.plot .bar,.pen .bar,.mach .bar{position:absolute;left:10%;right:10%;bottom:8px}
+.bar{height:8px;background:#0005;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.tl{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px #000a;font-family:Jua}
+.drop{position:absolute;top:4px;right:6px;font-size:16px}
+.ready{animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) scale(1.06)}}
+.pens{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pen{position:relative;border-radius:16px;min-height:150px;padding:8px 8px 22px;text-align:center;background:var(--grass);
+ border:4px solid var(--wood);background-image:linear-gradient(#0000 70%,#0001 70%)}
+.pen .ani{font-size:52px;line-height:1.1;display:block}
+.pen .nm{font-family:Jua;font-size:16px}.pen .st{font-size:14px;color:var(--ink);background:var(--card);border-radius:99px;display:inline-block;padding:1px 10px;margin-top:4px}
+.pen.empty{display:grid;place-items:center;color:var(--mute);background:var(--cream);border-style:dashed}
+.pen .prod{position:absolute;top:6px;right:8px;font-size:30px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.card{background:var(--cream);border:2px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;position:relative}
+.card .e{font-size:40px;flex:none}.card b{font-family:Jua;font-weight:400;font-size:18px}.card small{display:block;color:var(--mute);font-size:14px}
+.card .grow{flex:1}
+.mach{flex-direction:column;align-items:stretch;padding-bottom:24px}
+.mach .top{display:flex;gap:10px;align-items:center}
+.ing{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.ing span{background:var(--card);border-radius:99px;padding:1px 8px;font-size:14px;border:1px solid var(--line);white-space:nowrap}
+.ing span.no{color:var(--red);border-color:var(--red)}
+.orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.order{background:light-dark(#fff3c4,#3a331c);border-radius:6px;padding:14px;box-shadow:0 4px 8px #0002;transform:rotate(-1deg)}
+.order:nth-child(2){transform:rotate(1deg)}.order .who{font-family:Jua;font-size:20px}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--wood);color:#fff;padding:10px 18px;border-radius:12px;
+ font-family:Jua;font-size:17px;box-shadow:0 6px 16px #0004;z-index:20;transition:opacity .3s;max-width:92vw;text-align:center}
+.pop{position:fixed;pointer-events:none;font-family:Jua;font-size:22px;z-index:30;animation:up 1s ease-out forwards;text-shadow:0 2px 0 #fff,0 0 6px #fff}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.foot{text-align:center;margin-top:16px;color:light-dark(#2f5a1a,#9fbf8a);font-size:14px}
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:40;padding:16px}
+.modal .panel{max-width:380px;text-align:center}
+@media(max-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lvl{flex:1}.panel{padding:12px;border-width:4px}}
+@media(prefers-reduced-motion:reduce){.ready,.pop{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <a class="home" href="index.html" aria-label="메뉴로">🏠</a>
+  <h1>🌻 햇살 동물농장</h1>
+  <div class="stat" title="골드">🪙 <span id="gold">0</span></div>
+  <div class="lvl"><div class="j">레벨 <span id="lv">1</span> <small id="xpt" style="opacity:.8"></small></div><div class="xpb"><i id="xpb"></i></div></div>
+  <button class="mute" id="mute" aria-label="소리 켜기/끄기">🔊</button>
+ </header>
+ <nav role="tablist" id="tabs"></nav>
+ <main id="main"></main>
+ <p class="foot">진행 상황은 이 브라우저에 자동 저장돼요 · 게임을 닫아도 작물과 동물은 계속 자라요</p>
+</div>
+<div id="toast" class="toast" style="opacity:0"></div>
+<script>
+{
+const CROPS={
+ wheat:{name:'밀',icon:'🌾',seed:3,time:12,sell:6,xp:1,lv:1},
+ carrot:{name:'당근',icon:'🥕',seed:6,time:25,sell:12,xp:2,lv:1},
+ corn:{name:'옥수수',icon:'🌽',seed:12,time:45,sell:22,xp:3,lv:2},
+ tomato:{name:'토마토',icon:'🍅',seed:20,time:70,sell:35,xp:4,lv:3},
+ strawberry:{name:'딸기',icon:'🍓',seed:30,time:100,sell:50,xp:6,lv:4},
+ pumpkin:{name:'호박',icon:'🎃',seed:50,time:150,sell:85,xp:8,lv:6}};
+const ANIMALS={
+ chicken:{name:'닭',icon:'🐔',price:50,food:{wheat:1},time:30,prod:'egg',xp:2,lv:1},
+ duck:{name:'오리',icon:'🦆',price:120,food:{wheat:2},time:45,prod:'feather',xp:3,lv:2},
+ cow:{name:'소',icon:'🐄',price:220,food:{corn:1},time:60,prod:'milk',xp:4,lv:2},
+ sheep:{name:'양',icon:'🐑',price:380,food:{carrot:2},time:90,prod:'wool',xp:5,lv:3},
+ pig:{name:'돼지',icon:'🐖',price:600,food:{tomato:1},time:120,prod:'truffle',xp:7,lv:4},
+ bee:{name:'꿀벌통',icon:'🐝',price:900,food:{strawberry:1},time:150,prod:'honey',xp:9,lv:5}};
+const PRODS={egg:{name:'달걀',icon:'🥚',sell:25},feather:{name:'깃털',icon:'🪶',sell:35},milk:{name:'우유',icon:'🥛',sell:60},
+ wool:{name:'양털',icon:'🧶',sell:90},truffle:{name:'송로버섯',icon:'🍄',sell:140},honey:{name:'꿀',icon:'🍯',sell:170}};
+const RECIPES={
+ bread:{name:'빵',icon:'🍞',mach:'제빵소',in:{wheat:3},time:30,sell:45,xp:5,lv:2,build:100},
+ cheese:{name:'치즈',icon:'🧀',mach:'치즈 공방',in:{milk:2},time:60,sell:180,xp:7,lv:3,build:250},
+ sweater:{name:'스웨터',icon:'🧥',mach:'뜨개 공방',in:{wool:2},time:90,sell:270,xp:9,lv:4,build:400},
+ cake:{name:'케이크',icon:'🎂',mach:'제과점',in:{egg:2,milk:1,wheat:2},time:75,sell:210,xp:9,lv:4,build:450},
+ jam:{name:'딸기잼',icon:'🫙',mach:'잼 공방',in:{strawberry:3},time:60,sell:230,xp:10,lv:5,build:600},
+ pie:{name:'호박파이',icon:'🥧',mach:'파이 오븐',in:{pumpkin:1,egg:1,wheat:2},time:90,sell:200,xp:11,lv:6,build:750},
+ honeycake:{name:'꿀케이크',icon:'🍰',mach:'디저트 카페',in:{honey:1,egg:2,milk:1},time:120,sell:380,xp:14,lv:7,build:1000}};
+const ITEMS={...CROPS,...PRODS,...RECIPES};
+const GUESTS=['🐰 토끼 토토','🦊 여우 루루','🐻 곰돌이 뭉치','🐼 판다 빵빵','🐱 고양이 나비','🐶 강아지 바둑','🦔 고슴도치 밤톨','🐸 개구리 퐁당','🐿️ 다람쥐 도토','🦉 부엉이 박사'];
+const TABS=[['farm','🌱 밭'],['barn','🐮 축사'],['kitchen','🍳 가공소'],['orders','📋 주문'],['store','🏪 창고']];
+const KEY='sunny-farm-v1',now=()=>Date.now(),$=id=>document.getElementById(id);
+const need=lv=>Math.round(15*lv**1.7)+15;
+const plotCost=()=>Math.round(80*1.5**(S.plots.filter(p=>!p.locked).length-6));
+const penCost=()=>Math.round(150*1.6**(S.penCap-3));
+let S,tab='farm',px=innerWidth/2,py=innerHeight/2,lastKey='';
+
+function fresh(){return{gold:120,xp:0,lv:1,plots:Array.from({length:16},(_,i)=>i<6?{c:null}:{locked:true}),
+ pens:[],penCap:3,inv:{wheat:4},mach:{},orders:[],sel:'wheat',muted:false,nid:1}}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.plots)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- 소리 ---------- */
+let ac;
+function snd(f=600,d=.08,type='sine'){if(S.muted)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+ o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const chime=()=>{snd(660);setTimeout(()=>snd(880),70);setTimeout(()=>snd(1100,.15),140)};
+
+/* ---------- 도우미 ---------- */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2200)}
+function pop(txt,color='#3b2a1a'){const d=document.createElement('div');d.className='pop';d.textContent=txt;d.style.left=(px-20)+'px';d.style.top=(py-30)+'px';d.style.color=color;
+ document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+const has=(m)=>Object.entries(m).every(([k,q])=>(S.inv[k]||0)>=q);
+const take=(m)=>{for(const[k,q]of Object.entries(m))S.inv[k]-=q};
+const add=(k,q=1)=>S.inv[k]=(S.inv[k]||0)+q;
+const left=e=>{const s=Math.max(0,Math.ceil((e-now())/1000));return s>=60?Math.floor(s/60)+'분 '+(s%60?s%60+'초':''):s+'초'};
+const tm=s=>s>=60?Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':''):s+'초';
+const ingHtml=m=>Object.entries(m).map(([k,q])=>`<span class="${(S.inv[k]||0)<q?'no':''}">${ITEMS[k].icon} ${ITEMS[k].name} ${S.inv[k]||0}/${q}</span>`).join('');
+const timer=(s,e)=>`<span class="tl" data-e="${e}">${left(e)}</span><div class="bar"><i data-s="${s}" data-e="${e}" style="width:${pct(s,e)}%"></i></div>`;
+const pct=(s,e)=>Math.min(100,(now()-s)/(e-s)*100);
+const unlocked=o=>o.lv<=S.lv;
+
+function gainXp(n){S.xp+=n;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;const bonus=S.lv*25;S.gold+=bonus;
+ const news=[...Object.values(CROPS),...Object.values(ANIMALS),...Object.values(RECIPES)].filter(o=>o.lv===S.lv).map(o=>o.icon+o.name).join(', ');
+ setTimeout(()=>{snd(523);setTimeout(()=>snd(659),120);setTimeout(()=>snd(784),240);setTimeout(()=>snd(1046,.3),360)},100);
+ modal(`🎉 레벨 ${S.lv} 달성!`,`보너스 🪙${bonus}${news?'<br>새로 열림: '+news:''}`)}}
+function modal(t,b){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="panel"><h2>${t}</h2><p>${b}</p><button class="btn" data-a="close">좋아요!</button></div>`;document.body.appendChild(m)}
+
+/* ---------- 주문 ---------- */
+function newOrder(){const pool=[...Object.keys(CROPS).filter(k=>unlocked(CROPS[k])),
+ ...[...new Set(S.pens.map(p=>ANIMALS[p.t].prod))],...Object.keys(S.mach).filter(k=>S.mach[k].built)];
+ const n=Math.min(pool.length,1+Math.floor(Math.random()*Math.min(3,1+S.lv/2))),items={};
+ const sh=pool.sort(()=>Math.random()-.5).slice(0,n);let val=0;
+ for(const k of sh){const p=ITEMS[k].sell,q=Math.max(1,Math.round((1+Math.random()*4)*Math.min(1,40/p)+(p<20?Math.random()*3:0)));items[k]=q;val+=p*q}
+ return{id:S.nid++,who:GUESTS[Math.floor(Math.random()*GUESTS.length)],items,gold:Math.round(val*1.5+5),xp:Math.round(val/8)+3}}
+function fillOrders(){while(S.orders.length<3)S.orders.push(newOrder())}
+
+/* ---------- 행동 ---------- */
+const act={
+ tab(v){tab=v;snd(500,.05)},
+ close(){document.querySelector('.modal')?.remove()},
+ seed(k){if(!unlocked(CROPS[k]))return toast(`레벨 ${CROPS[k].lv}에 열려요`);S.sel=k;snd(700,.05)},
+ plot(i){const p=S.plots[i],t=now();
+  if(p.locked){const c=plotCost();if(S.plots.findIndex(x=>x.locked)!==+i)return toast('앞쪽 밭부터 넓혀요');
+   if(S.gold<c)return toast('골드가 부족해요');S.gold-=c;S.plots[i]={c:null};pop('-🪙'+c,'#c0392b');return chime()}
+  if(!p.c){const c=CROPS[S.sel];if(S.gold<c.seed)return toast('씨앗 살 골드가 부족해요');
+   S.gold-=c.seed;Object.assign(p,{c:S.sel,s:t,e:t+c.time*1000,w:false});pop('🌱');return snd(440,.06)}
+  if(t>=p.e){const c=CROPS[p.c];add(p.c,2);gainXp(c.xp);pop(`+2 ${c.icon}`,'#2e7d32');Object.assign(p,{c:null,w:false});return snd(880,.08)}
+  if(!p.w){p.e=t+(p.e-t)*.6;p.w=true;pop('💧 쑥쑥!','#1e88e5');return snd(1200,.05,'triangle')}
+  toast(`${CROPS[p.c].name} 자라는 중… ${left(p.e)}`)},
+ harvestAll(){let n=0;S.plots.forEach((p,i)=>{if(p.c&&now()>=p.e){const c=CROPS[p.c];add(p.c,2);gainXp(c.xp);Object.assign(p,{c:null,w:false});n++}});
+  if(!n)return toast('수확할 작물이 없어요');pop(`+${n*2} 수확!`,'#2e7d32');chime()},
+ plantAll(){const c=CROPS[S.sel];let n=0;for(const p of S.plots){if(!p.locked&&!p.c&&S.gold>=c.seed){S.gold-=c.seed;const t=now();Object.assign(p,{c:S.sel,s:t,e:t+c.time*1000,w:false});n++}}
+  if(!n)return toast(S.gold<c.seed?'골드가 부족해요':'빈 밭이 없어요');pop(`🌱×${n}`);snd(440)},
+ waterAll(){let n=0;const t=now();for(const p of S.plots)if(p.c&&!p.w&&t<p.e){p.e=t+(p.e-t)*.6;p.w=true;n++}
+  if(!n)return toast('물 줄 작물이 없어요');pop(`💧×${n}`,'#1e88e5');snd(1200,.1,'triangle')},
+ pen(i){const p=S.pens[i],a=ANIMALS[p.t],t=now();
+  if(p.st==='busy'&&t>=p.e){add(a.prod);gainXp(a.xp);p.st='hungry';pop(`+1 ${PRODS[a.prod].icon}`,'#2e7d32');return chime()}
+  if(p.st==='busy')return toast(`${a.name}: ${PRODS[a.prod].name} 만드는 중… ${left(p.e)}`);
+  if(!has(a.food))return toast(`먹이가 부족해요: ${Object.entries(a.food).map(([k,q])=>CROPS[k].icon+CROPS[k].name+' '+q+'개').join(', ')}`);
+  take(a.food);Object.assign(p,{st:'busy',s:t,e:t+a.time*1000});pop('냠냠 💕','#d81b60');snd(520,.1,'triangle')},
+ feedAll(){let n=0,c=0;const t=now();S.pens.forEach(p=>{const a=ANIMALS[p.t];
+  if(p.st==='busy'&&t>=p.e){add(a.prod);gainXp(a.xp);p.st='hungry';c++}
+  if(p.st==='hungry'&&has(a.food)){take(a.food);Object.assign(p,{st:'busy',s:t,e:t+a.time*1000});n++}});
+  if(!n&&!c)return toast('먹이가 부족하거나 모두 바빠요');pop(`${c?'수집 '+c+' ':''}${n?'먹이 '+n:''}`,'#d81b60');chime()},
+ buy(k){const a=ANIMALS[k];if(!unlocked(a))return toast(`레벨 ${a.lv}에 열려요`);if(S.pens.length>=S.penCap)return toast('우리가 꽉 찼어요. 축사를 넓혀주세요');
+  if(S.gold<a.price)return toast('골드가 부족해요');S.gold-=a.price;S.pens.push({t:k,st:'hungry'});pop(a.icon+' 어서 와!');chime()},
+ penUp(){const c=penCost();if(S.penCap>=12)return;if(S.gold<c)return toast('골드가 부족해요');S.gold-=c;S.penCap++;pop('-🪙'+c,'#c0392b');chime()},
+ build(k){const r=RECIPES[k];if(S.gold<r.build)return toast('골드가 부족해요');S.gold-=r.build;S.mach[k]={built:true,job:null};pop('🔨 완성!');chime()},
+ make(k){const r=RECIPES[k],m=S.mach[k],t=now();
+  if(m.job&&t>=m.job.e){add(k);gainXp(r.xp);m.job=null;pop(`+1 ${r.icon}`,'#2e7d32');return chime()}
+  if(m.job)return toast('만드는 중이에요');if(!has(r.in))return toast('재료가 부족해요');take(r.in);m.job={s:t,e:t+r.time*1000};pop('🔥');snd(400,.1,'square')},
+ deliver(i){const o=S.orders[i];if(!has(o.items))return toast('물건이 부족해요');take(o.items);S.gold+=o.gold;gainXp(o.xp);
+  pop(`+🪙${o.gold}`,'#e09b00');S.orders.splice(i,1);fillOrders();chime()},
+ skip(i){S.orders.splice(i,1,newOrder());snd(300,.08)},
+ sell(k,all){const n=all?S.inv[k]:1;if(!n)return;S.inv[k]-=n;const g=ITEMS[k].sell*n;S.gold+=g;pop(`+🪙${g}`,'#e09b00');snd(990,.06)},
+ reset(){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="panel"><h2>처음부터 시작할까요?</h2><p>모든 농장 기록이 사라지고 되돌릴 수 없어요.</p><div class="row" style="justify-content:center"><button class="btn ghost" data-a="close">취소</button><button class="btn" style="background:var(--red)" data-a="wipe">초기화</button></div></div>`;document.body.appendChild(m)},
+ wipe(){S=fresh();fillOrders();act.close();toast('새 농장이 시작됐어요!')}
+};
+
+/* ---------- 그리기 ---------- */
+const views={
+ farm(){const sel=CROPS[S.sel];
+  return`<div class="panel"><h2>밭</h2><p class="hint">씨앗을 고르고 빈 밭을 누르면 심어요. 자라는 밭을 누르면 물을 줘서 40% 빨리 자라요. 다 자라면 눌러서 2개씩 수확!</p>
+  <div class="seeds">${Object.entries(CROPS).map(([k,c])=>`<button class="seed ${unlocked(c)?'':'lock'}" aria-pressed="${S.sel===k}" data-a="seed" data-v="${k}">
+   <span class="e">${unlocked(c)?c.icon:'🔒'}</span><b class="j">${c.name}</b><small>${unlocked(c)?`🪙${c.seed} · ${tm(c.time)}`:'Lv.'+c.lv}</small></button>`).join('')}</div>
+  <div class="row"><button class="btn" data-a="harvestAll">🧺 모두 수확</button><button class="btn alt" data-a="plantAll">${sel.icon} 빈 밭에 모두 심기</button><button class="btn" style="background:#1e88e5" data-a="waterAll">💧 모두 물주기</button></div>
+  <div class="grid">${S.plots.map((p,i)=>{
+   if(p.locked){const first=S.plots.findIndex(x=>x.locked)===i;return`<button class="plot lockd" data-a="plot" data-v="${i}" ${first?'':'style="opacity:.4"'}>${first?'＋ 밭 넓히기<br>🪙'+plotCost():'🔒'}</button>`}
+   if(!p.c)return`<button class="plot" data-a="plot" data-v="${i}" aria-label="빈 밭"></button>`;
+   const c=CROPS[p.c],r=now()>=p.e,f=pct(p.s,p.e);
+   return`<button class="plot ${p.w?'wet':''}" data-a="plot" data-v="${i}" aria-label="${c.name}"><span class="${r?'ready':''}">${r?c.icon:f<45?'🌱':'🌿'}</span>
+    ${p.w&&!r?'<span class="drop">💧</span>':''}${r?'':timer(p.s,p.e)}</button>`}).join('')}</div></div>`},
+ barn(){const t=now();
+  return`<div class="panel"><h2>축사 <small class="hint">(${S.pens.length}/${S.penCap})</small></h2><p class="hint">배고픈 동물을 누르면 밭에서 거둔 작물로 먹이를 줘요. 시간이 지나면 생산물을 수집하세요.</p>
+  <div class="row" style="margin-bottom:10px"><button class="btn" data-a="feedAll">🥕 모두 수집 & 먹이주기</button>
+   ${S.penCap<12?`<button class="btn alt" data-a="penUp">🏚️ 우리 늘리기 🪙${penCost()}</button>`:''}</div>
+  <div class="pens">${S.pens.map((p,i)=>{const a=ANIMALS[p.t],r=p.st==='busy'&&t>=p.e;
+   return`<button class="pen" data-a="pen" data-v="${i}"><span class="ani ${r?'ready':''}">${a.icon}</span><span class="nm">${a.name}</span><br>
+   <span class="st">${p.st==='hungry'?'배고파요 '+Object.entries(a.food).map(([k,q])=>CROPS[k].icon+'×'+q).join(' '):r?'수집하기!':'생산 중'}</span>
+   ${r?`<span class="prod ready">${PRODS[a.prod].icon}</span>`:''}${p.st==='busy'&&!r?timer(p.s,p.e):''}</button>`}).join('')}
+   ${Array.from({length:S.penCap-S.pens.length},()=>`<div class="pen empty">빈 우리</div>`).join('')}</div>
+  <h2 style="margin-top:18px">동물 시장</h2>
+  <div class="shop">${Object.entries(ANIMALS).map(([k,a])=>`<div class="card"><span class="e">${unlocked(a)?a.icon:'🔒'}</span><div class="grow"><b>${a.name}</b>
+   <small>${Object.entries(a.food).map(([f,q])=>CROPS[f].icon+q).join(' ')} → ${PRODS[a.prod].icon}${PRODS[a.prod].name} · ${tm(a.time)}</small></div>
+   <button class="btn" data-a="buy" data-v="${k}" ${unlocked(a)?'':'disabled'}>${unlocked(a)?'🪙'+a.price:'Lv.'+a.lv}</button></div>`).join('')}</div></div>`},
+ kitchen(){const t=now();
+  return`<div class="panel"><h2>가공소</h2><p class="hint">작물과 축산물을 가공하면 훨씬 비싸게 팔 수 있어요. 공방마다 한 번에 하나씩 만들어요.</p>
+  <div class="shop">${Object.entries(RECIPES).map(([k,r])=>{const m=S.mach[k];
+   if(!m)return`<div class="card"><span class="e">${unlocked(r)?'🏗️':'🔒'}</span><div class="grow"><b>${r.mach}</b><small>${r.icon} ${r.name} 만들기</small></div>
+    <button class="btn alt" data-a="build" data-v="${k}" ${unlocked(r)?'':'disabled'}>${unlocked(r)?'짓기 🪙'+r.build:'Lv.'+r.lv}</button></div>`;
+   const done=m.job&&t>=m.job.e;
+   return`<div class="card mach"><div class="top"><span class="e ${done?'ready':''}">${r.icon}</span><div class="grow"><b>${r.mach}</b><small>${r.name} · ${tm(r.time)} · 판매 🪙${r.sell}</small></div></div>
+    <div class="ing">${ingHtml(r.in)}</div>
+    <button class="btn" data-a="make" data-v="${k}" ${!m.job&&!has(r.in)?'disabled':''}>${done?'꺼내기 '+r.icon:m.job?'만드는 중…':'만들기'}</button>
+    ${m.job&&!done?timer(m.job.s,m.job.e):''}</div>`}).join('')}</div></div>`},
+ orders(){
+  return`<div class="panel"><h2>주문 게시판</h2><p class="hint">이웃 동물 친구들의 주문을 배달하면 시장보다 50% 더 받아요.</p>
+  <div class="orders">${S.orders.map((o,i)=>`<div class="order"><div class="who">${o.who}</div><div class="ing">${ingHtml(o.items)}</div>
+   <div class="j" style="font-size:18px;margin:6px 0">보상 🪙${o.gold} · ⭐${o.xp}</div>
+   <div class="row"><button class="btn" data-a="deliver" data-v="${i}" ${has(o.items)?'':'disabled'}>🚚 배달</button><button class="btn ghost" data-a="skip" data-v="${i}">다른 주문</button></div></div>`).join('')}</div></div>`},
+ store(){const items=Object.entries(S.inv).filter(([,n])=>n>0);const total=items.reduce((s,[k,n])=>s+ITEMS[k].sell*n,0);
+  return`<div class="panel"><h2>창고 & 시장</h2><p class="hint">창고 물건 전체 가치: 🪙${total}</p>
+  ${items.length?`<div class="inv">${items.map(([k,n])=>`<div class="card"><span class="e">${ITEMS[k].icon}</span><div class="grow"><b>${ITEMS[k].name}</b> ×${n}<small>개당 🪙${ITEMS[k].sell}</small>
+   <div class="row" style="margin-top:4px"><button class="btn ghost" data-a="sell" data-v="${k}">1개</button><button class="btn alt" data-a="sell" data-v="${k}" data-all="1">전부</button></div></div></div>`).join('')}</div>`
+  :'<p>창고가 비었어요. 밭에서 작물을 길러보세요! 🌱</p>'}
+  <div style="margin-top:20px;text-align:right"><button class="btn ghost" data-a="reset">농장 초기화</button></div></div>`}
+};
+function readyCounts(){const t=now();return{farm:S.plots.filter(p=>p.c&&t>=p.e).length,barn:S.pens.filter(p=>p.st==='busy'&&t>=p.e).length,
+ kitchen:Object.values(S.mach).filter(m=>m.job&&t>=m.job.e).length,orders:S.orders.filter(o=>has(o.items)).length,store:0}}
+function render(){const rc=readyCounts();lastKey=JSON.stringify(rc);
+ $('gold').textContent=S.gold.toLocaleString();$('lv').textContent=S.lv;$('xpt').textContent=`${S.xp}/${need(S.lv)}`;
+ $('xpb').style.width=(S.xp/need(S.lv)*100)+'%';$('mute').textContent=S.muted?'🔇':'🔊';
+ $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-a="tab" data-v="${k}">${l}${rc[k]?`<span class="bd">${rc[k]}</span>`:''}</button>`).join('');
+ const y=scrollY;$('main').innerHTML=views[tab]();scrollTo(0,y)}
+
+document.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+ if(e.clientX||e.clientY){px=e.clientX;py=e.clientY}else{const r=b.getBoundingClientRect();px=r.left+r.width/2;py=r.top+r.height/2}
+ act[b.dataset.a](b.dataset.v,b.dataset.all);save();render()});
+$('mute').onclick=()=>{S.muted=!S.muted;save();render()};
+
+setInterval(()=>{for(const el of document.querySelectorAll('i[data-e]'))el.style.width=pct(+el.dataset.s,+el.dataset.e)+'%';
+ for(const el of document.querySelectorAll('.tl[data-e]'))el.textContent=left(+el.dataset.e);
+ if(JSON.stringify(readyCounts())!==lastKey&&!document.querySelector('.modal'))render()},250);
+setInterval(save,5000);
+fillOrders();render();
+if(!S.seen){S.seen=1;save();modal('🌻 햇살 동물농장에 오신 걸 환영해요!','밭에 밀을 심고 → 수확해서 닭을 키우고 → 달걀과 우유로 케이크를 만들어 이웃의 주문을 배달해보세요.<br>시작 자금 🪙120과 밀 4개를 드려요!')}
+}
+</script>
+</body>
+</html>

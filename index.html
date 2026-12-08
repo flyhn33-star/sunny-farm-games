@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>햇살 농장 놀이터</title>
+<meta name="claude:search" content="농장 테마 게임 세 가지를 고르는 메인 메뉴입니다. 작물과 동물을 키우는 경영 게임 햇살 동물농장, 떨어지는 달걀을 바구니로 받는 아케이드 게임, 농장 동물 카드 짝맞추기 기억력 게임이 있고, 각 게임의 진행 상황과 최고 기록을 보여줍니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 반가운 농장 입구
+   IDEA: 농장 입구의 나무 간판과 세 갈래 표지판 — 어느 놀이로 갈까요?
+   PICTURE: 하늘·언덕·해 아래 큰 게임 카드 세 장, 각 카드는 작은 장면
+   COLOUR and TYPE: 하늘색·풀색, 나무 갈색, 토마토 빨강 / Jua + Gowun Dodum
+   LAYOUT: 큰 간판 제목, 카드 3열(좁으면 세로로), 아래 바닥글 */
+:root{color-scheme:light dark;
+ --sky:light-dark(#bfe6ff,#0f1a33);--sky2:light-dark(#e8f7ff,#22345a);--grass:light-dark(#8ccf5a,#1d3b24);--grass2:light-dark(#79bd48,#183220);
+ --wood:light-dark(#8a5a32,#5b3a22);--wood2:light-dark(#6e4424,#3e2716);--cream:light-dark(#fff8e7,#2b2a22);
+ --ink:light-dark(#3b2a1a,#f3ead7);--mute:light-dark(#7a6650,#b8a98e);--red:light-dark(#e2483d,#ff6b5e);--gold:#f6b40e;--ok:light-dark(#3f9b2f,#6fd35a);
+ --card:light-dark(#fffdf6,#26261f);--line:light-dark(#e6d6b5,#4a4535)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji";overflow-x:clip;
+ background:linear-gradient(var(--sky),var(--sky2) 300px,var(--grass) 300px) fixed;min-height:100vh}
+h1,h2,.j{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+.wrap{max-width:1040px;margin:0 auto;padding:28px max(3vw,16px) 40px}
+.sign{position:relative;margin:0 auto 40px;max-width:640px;text-align:center}
+.sign .sun{position:absolute;right:-6px;top:-18px;font-size:60px;animation:spin 18s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.sign .bd{background:var(--wood);color:#fff4dc;border-radius:20px;padding:18px 22px 16px;box-shadow:0 7px 0 var(--wood2),0 14px 26px #0003;
+ background-image:repeating-linear-gradient(0deg,#0000 0 22px,#0001 22px 25px);position:relative;z-index:1}
+.sign h1{margin:0;font-size:clamp(34px,7vw,52px);line-height:1.05;text-shadow:0 3px 0 var(--wood2);text-wrap:balance}
+.sign p{margin:6px 0 0;font-size:17px;opacity:.9}
+.sign .post{position:absolute;bottom:-34px;width:16px;height:44px;background:var(--wood2);left:22%}.sign .post+.post{left:auto;right:22%}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.g{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--card);border:6px solid var(--wood);border-radius:22px;overflow:hidden;
+ box-shadow:0 7px 0 var(--wood2),0 12px 22px #0002;transition:transform .2s}
+.g:hover,.g:focus-visible{transform:translateY(-6px) rotate(-.5deg)}
+.g:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.scene{height:170px;position:relative;overflow:hidden}
+.scene span{position:absolute;line-height:1}
+.s1{background:linear-gradient(var(--sky) 55%,var(--grass) 55%)}
+.s2{background:linear-gradient(light-dark(#ffe9b8,#3a2f1a) 40%,var(--grass) 40%)}
+.s3{background:light-dark(#d9eccb,#22331d);background-image:repeating-linear-gradient(45deg,#0000 0 16px,#ffffff22 16px 32px)}
+.body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h2{margin:0;font-size:28px;line-height:1.1}
+.body p{margin:0;color:var(--mute);font-size:15.5px}
+.prog{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{background:var(--cream);border:2px solid var(--line);border-radius:99px;padding:2px 12px;font-family:Jua;font-size:15px;white-space:nowrap}
+.go{background:var(--ok);color:#fff;border-radius:12px;padding:8px 18px;font-family:Jua;font-size:19px;box-shadow:0 3px 0 #0003;white-space:nowrap}
+.foot{text-align:center;margin-top:28px;color:light-dark(#2f5a1a,#9fbf8a);font-size:14px}
+.bob{animation:bob 2.4s ease-in-out infinite}.bob2{animation:bob 2s ease-in-out .5s infinite}
+@keyframes bob{50%{translate:0 -8px}}
+.fall{animation:fall 2.2s ease-in infinite}.fall2{animation:fall 2.6s ease-in .9s infinite}
+@keyframes fall{0%{translate:0 0;opacity:0}10%{opacity:1}90%{opacity:1}100%{translate:0 80px;opacity:0}}
+@media(max-width:820px){.games{grid-template-columns:minmax(0,1fr)}.scene{height:140px}}
+@media(prefers-reduced-motion:reduce){.sun,.bob,.bob2,.fall,.fall2{animation:none}.g{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="sign">
+  <span class="sun" aria-hidden="true">☀️</span>
+  <div class="bd"><h1>🌻 햇살 농장 놀이터</h1><p>오늘은 어떤 놀이를 해볼까요?</p></div>
+  <span class="post"></span><span class="post"></span>
+ </div>
+
+ <div class="games">
+  <a class="g" href="farm.html">
+   <div class="scene s1" aria-hidden="true">
+    <span style="left:8%;top:14px;font-size:40px">☁️</span>
+    <span style="left:6%;bottom:16px;font-size:58px" class="bob">🐄</span>
+    <span style="left:38%;bottom:22px;font-size:44px" class="bob2">🐔</span>
+    <span style="right:24%;bottom:14px;font-size:40px">🌽</span>
+    <span style="right:8%;bottom:18px;font-size:46px" class="bob">🐑</span>
+    <span style="right:12%;top:20px;font-size:30px">🌾</span>
+   </div>
+   <div class="body"><h2>햇살 동물농장</h2>
+    <p>작물을 심고 동물을 키워 달걀·우유·양털을 모으고, 빵과 치즈를 만들어 이웃의 주문을 배달해요.</p>
+    <div class="prog"><span class="tag" id="p-farm">새 농장</span><span class="go">농장 가기 ➜</span></div></div>
+  </a>
+
+  <a class="g" href="eggs.html">
+   <div class="scene s2" aria-hidden="true">
+    <span style="left:0;right:0;top:52px;height:10px;background:var(--wood)"></span>
+    <span style="left:12%;top:8px;font-size:44px" class="bob">🐔</span>
+    <span style="left:44%;top:8px;font-size:44px" class="bob2">🐔</span>
+    <span style="right:12%;top:8px;font-size:44px" class="bob">🐔</span>
+    <span style="left:20%;top:66px;font-size:28px" class="fall">🥚</span>
+    <span style="right:20%;top:66px;font-size:28px" class="fall2">🌟</span>
+    <span style="left:42%;bottom:6px;font-size:52px">🧺</span>
+   </div>
+   <div class="body"><h2>달걀 받기</h2>
+    <p>닭들이 떨어뜨리는 달걀을 바구니로 받아요. 황금알은 5점, 똥은 피하기! 점점 빨라져요.</p>
+    <div class="prog"><span class="tag" id="p-eggs">기록 없음</span><span class="go">도전하기 ➜</span></div></div>
+  </a>
+
+  <a class="g" href="match.html">
+   <div class="scene s3" aria-hidden="true">
+    <span style="left:10%;top:22px;font-size:44px;background:var(--card);border-radius:12px;padding:12px 8px;box-shadow:0 4px 0 #0002;rotate:-8deg">🐑</span>
+    <span style="left:38%;top:34px;width:62px;height:82px;background:var(--wood);border:3px solid var(--wood2);border-radius:12px;display:grid;place-items:center;font-size:28px;rotate:4deg">🌻</span>
+    <span style="right:12%;top:18px;font-size:44px;background:var(--card);border-radius:12px;padding:12px 8px;box-shadow:0 4px 0 #0002;rotate:7deg" class="bob2">🐑</span>
+   </div>
+   <div class="body"><h2>동물 짝맞추기</h2>
+    <p>카드를 뒤집어 같은 농장 친구를 찾아요. 쉬움·보통·어려움 3단계, 적게 뒤집을수록 별이 많아요.</p>
+    <div class="prog"><span class="tag" id="p-match">기록 없음</span><span class="go">시작하기 ➜</span></div></div>
+  </a>
+ </div>
+ <p class="foot">게임 기록은 이 브라우저에 저장돼요 · 각 게임의 🏠 버튼으로 언제든 이곳에 돌아와요</p>
+</div>
+<script>
+{
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+try{const f=JSON.parse(get('sunny-farm-v1'));if(f&&f.lv)document.getElementById('p-farm').textContent=`레벨 ${f.lv} · 🪙${Number(f.gold).toLocaleString()}`}catch(e){}
+const e=+get('sunny-eggs-best');if(e)document.getElementById('p-eggs').textContent=`최고 ⭐${e}`;
+try{const m=JSON.parse(get('sunny-match-best'))||{},names={easy:'쉬움',normal:'보통',hard:'어려움'};
+ const done=['hard','normal','easy'].find(k=>m[k]);
+ if(done)document.getElementById('p-match').textContent=`${names[done]} ${'⭐'.repeat(m[done].stars)} ${m[done].moves}번`}catch(e){}
+}
+</script>
+</body>
+</html>
